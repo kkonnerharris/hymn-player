@@ -47,8 +47,8 @@ li.editing .edit{display:block}
 </head>
 <body>
 <header>
-  <h1>Christmas hymns — piano with lyrics</h1>
-  <p>Plays only the verses we sing. Needs internet. Keys: 1–5 choose a hymn · Space pause/resume · F full screen · Esc stop</p>
+  <h1>Christmas service — piano with lyrics</h1>
+  <p>Plays only the verses we sing. Needs internet. Keys: 1–6 choose a hymn · Space pause/resume · F full screen · Esc stop</p>
 </header>
 <main>
   <ol id="list"></ol>
@@ -71,7 +71,8 @@ const HYMNS=[
  {n:2,page:539,title:"We Three Kings of Orient Are",id:"cSywBVSC9To",dur:226,verses:"Verses 1–2 with refrains",segs:[[0,88]]},
  {n:3,page:535,title:"It Came Upon the Midnight Clear",id:"XC35laFRXm8",dur:185,verses:"Verse 1, then verse 3",segs:[[0,48.8],[88.3,127.6]]},
  {n:4,page:461,title:"Softly and Tenderly",id:"hoWfrIADZYo",dur:256,verses:"Verses 1–2 with refrains",segs:[[0,125]]},
- {n:5,page:550,title:"Go Tell It on the Mountain",id:"-klIRTCIhMY",dur:147,verses:"Refrain + all 3 verses",segs:[[0,139]]}
+ {n:5,page:550,title:"Go Tell It on the Mountain",id:"-klIRTCIhMY",dur:147,verses:"Refrain + all 3 verses",segs:[[0,139]]},
+ {n:6,page:"589 or 597",title:"Doxology (Praise God, from Whom All Blessings Flow)",id:"bNd-tkaA5rw",dur:84,verses:"One verse, short lead-in",segs:[[25.5,70]]}
 ];
 const FADE=1.5, KEY="hymnTimes.v1";
 let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
@@ -149,7 +150,7 @@ $("#pause").onclick=pause;$("#stop").onclick=()=>stop();
 $("#full").onclick=()=>{const v=$(".vid");(v.requestFullscreen?v.requestFullscreen():Promise.reject()).catch(()=>{})};
 document.addEventListener("keydown",e=>{
   if(e.target.tagName==="INPUT")return;
-  if(e.key>="1"&&e.key<="5")start(HYMNS[e.key-1]);
+  if(e.key>="1"&&e.key<="6")start(HYMNS[e.key-1]);
   else if(e.key===" "){e.preventDefault();pause()}
   else if(e.key==="f"||e.key==="F")$("#full").click();
   else if(e.key==="Escape"&&!document.fullscreenElement)stop();
