@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Hymn Player</title>
+<style>
+/* VOICE: calm, plain, legible from the back of a sanctuary booth
+   IDEA: a printed order of service with one play button per hymn
+   PICTURE: the video itself, large, under a short running order
+   COLOUR and TYPE: deep evergreen ground, ivory text, gold for the live hymn; Source Sans 3
+   LAYOUT: running order on the left, video on the right; stacks on small screens */
+:root{--bg:#0f2a22;--panel:#163a2f;--ink:#f4efe3;--dim:#b9c4bb;--gold:#e2b84b;--line:#2c5446}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3","Segoe UI",system-ui,sans-serif}
+header{padding:18px max(3vw,16px) 6px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline}
+h1{font-size:30px;margin:0;line-height:1.1}
+header p{margin:0;color:var(--dim);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;padding:12px max(3vw,16px) 28px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:10px;align-content:start}
+li{background:var(--panel);border:2px solid transparent;border-radius:10px;padding:12px 14px}
+li.on{border-color:var(--gold)}
+.top{display:flex;gap:10px;align-items:center}
+.num{font-size:15px;color:var(--dim);width:22px;flex:none}
+.name{font-weight:700;font-size:18px;line-height:1.25;flex:1}
+.meta{color:var(--dim);font-size:14px;margin:4px 0 0 32px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:0;min-height:44px;padding:0 16px;font-weight:700}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.play{background:var(--gold);color:#1d1606;flex:none}
+.tune{background:none;color:var(--dim);font-weight:400;font-size:14px;min-height:32px;padding:0 6px;margin:4px 0 0 26px;text-decoration:underline}
+.edit{display:none;margin:8px 0 0 32px;font-size:14px;color:var(--dim)}
+li.editing .edit{display:block}
+.seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.seg input{width:76px;font:16px inherit;padding:6px;border-radius:6px;border:1px solid var(--line);background:#0b1f19;color:var(--ink)}
+.stage{display:grid;gap:10px;align-content:start}
+.vid{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
+.vid>div,.vid iframe{position:absolute;inset:0;width:100%;height:100%}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar button{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+#status{flex:1;color:var(--dim);font-size:16px}
+#status b{color:var(--gold)}
+.help{color:var(--dim);font-size:14px;margin:0}
+.warn{background:#5a2a12;color:#ffe3c9;padding:10px 14px;border-radius:8px;display:none;font-size:15px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}.stage{order:-1}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Christmas hymns — piano with lyrics</h1>
+  <p>Plays only the verses we sing. Needs internet. Keys: 1–5 choose a hymn · Space pause/resume · F full screen · Esc stop</p>
+</header>
+<main>
+  <ol id="list"></ol>
+  <section class="stage">
+    <div class="warn" id="warn"></div>
+    <div class="vid"><div id="player"></div></div>
+    <div class="bar">
+      <span id="status">Choose a hymn to begin.</span>
+      <button id="pause" type="button">Pause</button>
+      <button id="stop" type="button">Stop</button>
+      <button id="full" type="button">Full screen</button>
+    </div>
+    <p class="help">Fine-tune: click “Adjust times” under a hymn, change the seconds, and the change is remembered on this computer. “Test the join” plays the few seconds around a cut.</p>
+  </section>
+</main>
+<script>
+{
+const HYMNS=[
+ {n:1,page:536,title:"Angels We Have Heard on High",id:"WBJERMe6N_E",verses:"All 4 verses",segs:[[0,197]]},
+ {n:2,page:539,title:"We Three Kings of Orient Are",id:"cSywBVSC9To",verses:"Verses 1–2 with refrains",segs:[[0,88]]},
+ {n:3,page:535,title:"It Came Upon the Midnight Clear",id:"XC35laFRXm8",verses:"Verse 1, then verse 3",segs:[[0,48.8],[88.3,127.6]]},
+ {n:4,page:461,title:"Softly and Tenderly",id:"hoWfrIADZYo",verses:"Verses 1–2 with refrains",segs:[[0,125]]},
+ {n:5,page:550,title:"Go Tell It on the Mountain",id:"-klIRTCIhMY",verses:"Refrain + all 3 verses",segs:[[0,139]]}
+];
+const FADE=1.5, KEY="hymnTimes.v1";
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+HYMNS.forEach(h=>{h.def=h.segs.map(s=>s.slice());if(saved[h.n])h.segs=saved[h.n]});
+const $=s=>document.querySelector(s);
+const fmt=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
+const len=h=>h.segs.reduce((a,s)=>a+(s[1]-s[0]),0);
+function render(){
+  $("#list").innerHTML=HYMNS.map(h=>`<li id="h${h.n}">
+   <div class="top"><span class="num">${h.n}</span><span class="name">${h.title}</span><button class="play" data-play="${h.n}" type="button">Play</button></div>
+   <div class="meta">Page ${h.page} · ${h.verses} · about ${fmt(len(h))}</div>
+   <button class="tune" data-tune="${h.n}" type="button">Adjust times</button>
+   <div class="edit">${h.segs.map((s,i)=>`<div class="seg">Part ${i+1}: from <input type="number" step="0.1" min="0" data-h="${h.n}" data-i="${i}" data-k="0" value="${s[0]}"> to <input type="number" step="0.1" min="0" data-h="${h.n}" data-i="${i}" data-k="1" value="${s[1]}"> sec</div>`).join("")}
+     <div class="seg">${h.segs.length>1?`<button class="tune" data-join="${h.n}" type="button">Test the join</button>`:""}<button class="tune" data-end="${h.n}" type="button">Test the ending</button><button class="tune" data-reset="${h.n}" type="button">Reset</button></div>
+   </div></li>`).join("");
+}
+render();
+function save(){const o={};HYMNS.forEach(h=>{if(JSON.stringify(h.segs)!==JSON.stringify(h.def))o[h.n]=h.segs});try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+
+let player=null,ready=false,cur=null,seg=0,plan=null,timer=null,paused=false;
+const tag=document.createElement("script");tag.src="https://www.youtube.com/iframe_api";
+tag.onerror=()=>warn("Could not reach YouTube. Check the internet connection, then reload this page.");
+document.head.appendChild(tag);
+if(location.protocol==="file:")warn("This page was opened as a file, so YouTube will refuse to play (Error 153). Close it and double-click “Start Hymn Player.bat” in the same folder instead.");
+window.onYouTubeIframeAPIReady=()=>{
+  player=new YT.Player("player",{width:"100%",height:"100%",
+    playerVars:{rel:0,playsinline:1,controls:1,disablekb:1,iv_load_policy:3,origin:location.origin&&location.origin!=="null"?location.origin:undefined},
+    events:{onReady:()=>{ready=true},onError:e=>warn("YouTube refused to play this video (error "+e.data+"). If it says 153, start the player with “Start Hymn Player.bat”.")}});
+};
+function warn(m){const w=$("#warn");w.textContent=m;w.style.display="block"}
+function status(html){$("#status").innerHTML=html}
+
+function start(h,custom){
+  if(!ready){warn("The player is still loading. Wait a moment and try again.");return}
+  $("#warn").style.display="none";
+  cur=h;plan=custom||h.segs.map(s=>s.slice());seg=0;paused=false;$("#pause").textContent="Pause";
+  document.querySelectorAll("li").forEach(l=>l.classList.toggle("on",l.id==="h"+h.n));
+  player.setVolume(100);player.unMute();
+  player.loadVideoById({videoId:h.id,startSeconds:plan[0][0]});
+  clearInterval(timer);timer=setInterval(tick,80);
+}
+function tick(){
+  if(!cur||paused||!player.getCurrentTime)return;
+  const t=player.getCurrentTime(),[a,b]=plan[seg],last=seg===plan.length-1;
+  if(last){const left=b-t;player.setVolume(left<FADE?Math.max(0,100*left/FADE):100)}
+  const done=plan.slice(0,seg).reduce((x,s)=>x+s[1]-s[0],0)+Math.max(0,t-a), total=plan.reduce((x,s)=>x+s[1]-s[0],0);
+  status(`<b>${cur.n}. ${cur.title}</b> — part ${seg+1} of ${plan.length} · ${fmt(done)} / ${fmt(total)}`);
+  if(t>=b){
+    if(!last){seg++;player.seekTo(plan[seg][0],true)}
+    else stop(`Finished: ${cur.title}.`);
+  }
+}
+function stop(msg){clearInterval(timer);if(player&&player.stopVideo)player.stopVideo();if(player&&player.setVolume)player.setVolume(100);status(msg||"Stopped.");cur=null}
+function pause(){
+  if(!cur)return;paused=!paused;
+  if(paused){player.pauseVideo();$("#pause").textContent="Resume"}else{player.playVideo();$("#pause").textContent="Pause"}
+}
+document.addEventListener("click",e=>{
+  const d=e.target.dataset;if(!d)return;
+  const h=HYMNS.find(x=>x.n==(d.play||d.tune||d.join||d.end||d.reset));
+  if(d.play)start(h);
+  if(d.tune)$("#h"+h.n).classList.toggle("editing");
+  if(d.join)start(h,[[Math.max(0,h.segs[0][1]-4),h.segs[0][1]],[h.segs[1][0],h.segs[1][0]+5]]);
+  if(d.end){const l=h.segs[h.segs.length-1];start(h,[[Math.max(l[0],l[1]-6),l[1]]])}
+  if(d.reset){h.segs=h.def.map(s=>s.slice());save();render();$("#h"+h.n).classList.add("editing")}
+});
+document.addEventListener("change",e=>{
+  const d=e.target.dataset;if(!d.h)return;
+  const h=HYMNS.find(x=>x.n==d.h),v=parseFloat(e.target.value);
+  if(!isNaN(v)){h.segs[d.i][d.k]=v;save();e.target.closest("li").querySelector(".meta").textContent=`Page ${h.page} · ${h.verses} · about ${fmt(len(h))}`}
+});
+$("#pause").onclick=pause;$("#stop").onclick=()=>stop();
+$("#full").onclick=()=>{const v=$(".vid");(v.requestFullscreen?v.requestFullscreen():Promise.reject()).catch(()=>{})};
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT")return;
+  if(e.key>="1"&&e.key<="5")start(HYMNS[e.key-1]);
+  else if(e.key===" "){e.preventDefault();pause()}
+  else if(e.key==="f"||e.key==="F")$("#full").click();
+  else if(e.key==="Escape"&&!document.fullscreenElement)stop();
+});
+}
+</script>
+</body>
+</html>
