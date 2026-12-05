@@ -67,11 +67,11 @@ li.editing .edit{display:block}
 <script>
 {
 const HYMNS=[
- {n:1,page:536,title:"Angels We Have Heard on High",id:"WBJERMe6N_E",verses:"All 4 verses",segs:[[0,197]]},
- {n:2,page:539,title:"We Three Kings of Orient Are",id:"cSywBVSC9To",verses:"Verses 1–2 with refrains",segs:[[0,88]]},
- {n:3,page:535,title:"It Came Upon the Midnight Clear",id:"XC35laFRXm8",verses:"Verse 1, then verse 3",segs:[[0,48.8],[88.3,127.6]]},
- {n:4,page:461,title:"Softly and Tenderly",id:"hoWfrIADZYo",verses:"Verses 1–2 with refrains",segs:[[0,125]]},
- {n:5,page:550,title:"Go Tell It on the Mountain",id:"-klIRTCIhMY",verses:"Refrain + all 3 verses",segs:[[0,139]]}
+ {n:1,page:536,title:"Angels We Have Heard on High",id:"WBJERMe6N_E",dur:211,verses:"All 4 verses",segs:[[0,197]]},
+ {n:2,page:539,title:"We Three Kings of Orient Are",id:"cSywBVSC9To",dur:226,verses:"Verses 1–2 with refrains",segs:[[0,88]]},
+ {n:3,page:535,title:"It Came Upon the Midnight Clear",id:"XC35laFRXm8",dur:185,verses:"Verse 1, then verse 3",segs:[[0,48.8],[88.3,127.6]]},
+ {n:4,page:461,title:"Softly and Tenderly",id:"hoWfrIADZYo",dur:256,verses:"Verses 1–2 with refrains",segs:[[0,125]]},
+ {n:5,page:550,title:"Go Tell It on the Mountain",id:"-klIRTCIhMY",dur:147,verses:"Refrain + all 3 verses",segs:[[0,139]]}
 ];
 const FADE=1.5, KEY="hymnTimes.v1";
 let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
@@ -115,6 +115,8 @@ function start(h,custom){
 }
 function tick(){
   if(!cur||paused||!player.getCurrentTime)return;
+  const D=player.getDuration?player.getDuration():0;
+  if(!D||Math.abs(D-cur.dur)>4){player.setVolume(100);status(`<b>${cur.n}. ${cur.title}</b> — waiting for an ad to finish…`);return}
   const t=player.getCurrentTime(),[a,b]=plan[seg],last=seg===plan.length-1;
   if(last){const left=b-t;player.setVolume(left<FADE?Math.max(0,100*left/FADE):100)}
   const done=plan.slice(0,seg).reduce((x,s)=>x+s[1]-s[0],0)+Math.max(0,t-a), total=plan.reduce((x,s)=>x+s[1]-s[0],0);
