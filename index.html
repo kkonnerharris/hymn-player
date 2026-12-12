@@ -49,7 +49,7 @@ li.editing .edit{display:block}
 <body>
 <header>
   <h1>Christmas service — piano with lyrics</h1>
-  <p>Plays only the verses we sing. Needs internet. Keys: 1–5 choose a hymn · Space pause/resume · F full screen · Esc stop</p>
+  <p>Plays only the verses we sing. Needs internet. Keys: 1–8 choose a hymn · Space pause/resume · F full screen · Esc stop</p>
 </header>
 <main>
   <ol id="list"></ol>
@@ -72,7 +72,10 @@ const HYMNS=[
  {n:2,page:544,title:"God Rest You Merry, Gentlemen",id:"idLLzk7yeS8",dur:192,verses:"Verses 1–2",segs:[[0,80.5]]},
  {n:3,page:540,title:"What Child Is This?",id:"PpJZlEz-sgY",dur:199,verses:"Verse 1, then verse 3 (So bring Him incense)",segs:[[0,73],[123,184.5]]},
  {n:4,page:548,title:"Ring the Bells",id:"-8BaZXzF994",dur:133,verses:"Once through (verses not specified)",segs:[[0,71]]},
- {n:5,page:550,title:"Go Tell It on the Mountain",id:"-klIRTCIhMY",dur:147,verses:"All verses",segs:[[0,139]],hard:true}
+ {n:5,page:550,title:"Go Tell It on the Mountain",id:"-klIRTCIhMY",dur:147,verses:"All verses",segs:[[0,139]],hard:true},
+ {n:6,page:"589 or 597",title:"Doxology (Praise God, from Whom All Blessings Flow)",id:"ASeIqkyHIBE",dur:41,verses:"With Amen, short piano intro",segs:[[0,33.5]],hard:true},
+ {n:7,title:"They’ll Know We Are Christians",id:"n3EzRBb3PBk",dur:144,verses:"Piano version · all verses",segs:[[0,140]],hard:true},
+ {n:8,title:"Jesus Loves Me",id:"L5XCupv2duQ",dur:156,verses:"Children’s message · all verses",segs:[[0,152]],hard:true}
 ];
 // hard:true = the cut is where the music itself ends. Otherwise each cut is a few seconds past the last sung line
 // and fades out over TAIL seconds, so the piano carries on a little instead of stopping dead.
@@ -86,7 +89,7 @@ function render(){
   $("#list").innerHTML=`<li class="prelude"><div class="top"><span class="num"></span><span class="name">Prelude: O Come, O Come, Emmanuel</span></div>
    <div class="meta">Clarinet solo by Nora Presswood · live, no backing track</div></li>`+HYMNS.map(h=>`<li id="h${h.n}">
    <div class="top"><span class="num">${h.n}</span><span class="name">${h.title}</span><button class="play" data-play="${h.n}" type="button">Play</button></div>
-   <div class="meta">Page ${h.page} · ${h.verses} · about ${fmt(len(h))}</div>
+   <div class="meta">${h.page?`Page ${h.page} · `:""}${h.verses} · about ${fmt(len(h))}</div>
    <button class="tune" data-tune="${h.n}" type="button">Adjust times</button>
    <div class="edit">${h.segs.map((s,i)=>`<div class="seg">Part ${i+1}: from <input type="number" step="0.1" min="0" data-h="${h.n}" data-i="${i}" data-k="0" value="${s[0]}"> to <input type="number" step="0.1" min="0" data-h="${h.n}" data-i="${i}" data-k="1" value="${s[1]}"> sec</div>`).join("")}
      <div class="seg">${h.segs.length>1?`<button class="tune" data-join="${h.n}" type="button">Test the join</button>`:""}<button class="tune" data-end="${h.n}" type="button">Test the ending</button><button class="tune" data-reset="${h.n}" type="button">Reset</button></div>
@@ -150,13 +153,13 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{
   const d=e.target.dataset;if(!d.h)return;
   const h=HYMNS.find(x=>x.n==d.h),v=parseFloat(e.target.value);
-  if(!isNaN(v)){h.segs[d.i][d.k]=v;save();e.target.closest("li").querySelector(".meta").textContent=`Page ${h.page} · ${h.verses} · about ${fmt(len(h))}`}
+  if(!isNaN(v)){h.segs[d.i][d.k]=v;save();e.target.closest("li").querySelector(".meta").textContent=`${h.page?`Page ${h.page} · `:""}${h.verses} · about ${fmt(len(h))}`}
 });
 $("#pause").onclick=pause;$("#stop").onclick=()=>stop();
 $("#full").onclick=()=>{const v=$(".vid");(v.requestFullscreen?v.requestFullscreen():Promise.reject()).catch(()=>{})};
 document.addEventListener("keydown",e=>{
   if(e.target.tagName==="INPUT")return;
-  if(e.key>="1"&&e.key<="5")start(HYMNS[e.key-1]);
+  if(e.key>="1"&&e.key<="8")start(HYMNS[e.key-1]);
   else if(e.key===" "){e.preventDefault();pause()}
   else if(e.key==="f"||e.key==="F")$("#full").click();
   else if(e.key==="Escape"&&!document.fullscreenElement)stop();
