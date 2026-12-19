@@ -26,10 +26,8 @@ main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:24px;p
 ol{list-style:none;margin:0;padding:0;display:grid;gap:10px;align-content:start}
 li{background:var(--paper);border:1px solid var(--line);border-left:5px solid transparent;border-radius:10px;padding:12px 14px;box-shadow:0 1px 2px rgba(31,26,23,.05);transition:border-color .2s,background .2s}
 li.on{border-left-color:var(--green);background:var(--green-lt)}
-li.prelude{background:none;box-shadow:none;border:1px dashed #cfc3b5}
 .top{display:flex;gap:12px;align-items:center}
 .num{width:28px;height:28px;flex:none;border-radius:50%;background:var(--green);color:#fff;font-size:14px;font-weight:700;display:grid;place-items:center}
-li.prelude .num{background:none}
 .name{font:700 21px/1.2 "Cormorant Garamond",Georgia,serif;flex:1}
 .meta{color:var(--dim);font-size:14px;margin:4px 0 0 40px}
 button{font:inherit;cursor:pointer;border-radius:8px;border:0;min-height:44px;padding:0 18px;font-weight:700}
@@ -45,6 +43,7 @@ li.editing .edit{display:block}
 .stage{display:grid;gap:12px;align-content:start}
 .vid{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;box-shadow:0 8px 28px rgba(31,26,23,.18)}
 .vid>div,.vid iframe{position:absolute;inset:0;width:100%;height:100%}
+.pane{transition:opacity .9s}.pane.off{opacity:0;pointer-events:none}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 14px}
 .bar button{background:var(--green);color:#fff}
 .bar #stop{background:var(--red)}
@@ -82,7 +81,7 @@ li.editing .edit{display:block}
 <header>
   <svg class="logo" viewBox="40 30 520 730" role="img" aria-label="Disciples of Christ chalice"><path fill="#fff" d="M107.5 237.4s7 16.8 19.9 37.7l328 23.4L375 117l-290 2 22.5 118.4z"/><path fill="#c8102e" d="M70.8 41.6h470.1S572 287 324 427.5c0 0-31.2 211.8 127.2 304.2l-5.5 19.2H167.9l-6.4-19.1S309.4 669.6 288 427.5c0 0-119.4-78.2-160.4-152.5l105.3-63.4L376 291.8h75.1l-186-99.5L369 129.6h-67.3l-75.5 41.9-73-39.2H90.1l103.5 57.3-86.1 47.7c0 .1-43.3-74.1-36.7-195.7z"/></svg>
   <div class="brand"><p class="church">First Christian Church</p><h1>Sunday Service</h1></div>
-  <p class="keys">Piano with lyrics · plays only the verses we sing · needs internet<br><kbd>1</kbd>–<kbd>8</kbd> choose a hymn · <kbd>Space</kbd> pause · <kbd>F</kbd> full screen · <kbd>Esc</kbd> stop</p>
+  <p class="keys">Piano with lyrics · plays only the verses we sing · needs internet<br><kbd>1</kbd>–<kbd>5</kbd> choose a hymn · <kbd>Space</kbd> pause · <kbd>F</kbd> full screen · <kbd>Esc</kbd> stop</p>
 </header>
 <main>
   <ol id="list"></ol>
@@ -95,7 +94,7 @@ li.editing .edit{display:block}
         <ol>
           <li>Connect to the church Wi-Fi and open the <b>Hymn Player</b> shortcut on the desktop.</li>
           <li><b>Mute the laptop</b> with the speaker key, or right-click a YouTube tab and choose <b>Mute tab</b> (Chrome calls it <b>Mute site</b>).</li>
-          <li>Click <b>Open on YouTube</b> under hymn 1. Come back to this tab and do hymn 2, then 3, and so on through 8. The tabs line up in program order.</li>
+          <li>Click <b>Open on YouTube</b> under hymn 1. Come back to this tab and do hymn 2, then 3, and so on through 5. The tabs line up in program order.</li>
           <li>Go through each YouTube tab. If an ad plays, let it finish or click <b>Skip</b>. When the hymn starts, pause it and go to the next tab.</li>
           <li>Come back to this tab and <b>turn the sound back on</b>, including any tab you muted.</li>
         </ol>
@@ -103,7 +102,7 @@ li.editing .edit{display:block}
       <div>
         <h2>During church</h2>
         <ol>
-          <li>Click the red <b>Play</b> button for the hymn. It plays only the verses we sing, and every change fades gently. After the last verse it lets the piano ring a few seconds, then fades out.</li>
+          <li>Click the red <b>Play</b> button for the hymn. It plays only the verses we sing and goes smoothly from one verse to the next, then fades out at the end.</li>
           <li>Click <b>Full screen</b> to show the lyrics big. Press <kbd>Esc</kbd> to come back.</li>
           <li><b>Pause</b> holds the music; click again to resume. <b>Stop</b> fades it out.</li>
           <li>If an ad shows up anyway, just wait. The hymn starts right after it.</li>
@@ -114,7 +113,7 @@ li.editing .edit{display:block}
     </div>
     </details>
     <div class="warn" id="warn"></div>
-    <div class="vid"><div id="player"></div></div>
+    <div class="vid"><div class="pane"><div id="player"></div></div><div class="pane off"><div id="player2"></div></div></div>
     <div class="bar">
       <span id="status">Choose a hymn to begin.</span>
       <button id="pause" type="button">Pause</button>
@@ -126,23 +125,21 @@ li.editing .edit{display:block}
 <script>
 {
 const HYMNS=[
- {n:1,title:"They’ll Know We Are Christians",id:"n3EzRBb3PBk",dur:144,verses:"Piano version · all verses",segs:[[0,140]],hard:true},
- {n:2,page:533,title:"Joy to the World",id:"b-qpRa-sWKg",dur:146,verses:"Verse 1, then verse 4 (He rules the world)",segs:[[0,45],[85,130]]},
- {n:3,page:544,title:"God Rest You Merry, Gentlemen",id:"idLLzk7yeS8",dur:192,verses:"Verses 1–2",segs:[[0,80.5]]},
- {n:4,page:540,title:"What Child Is This?",id:"PpJZlEz-sgY",dur:199,verses:"Verse 1, then verse 3 (So bring Him incense)",segs:[[0,73],[123,184.5]]},
- {n:5,page:548,title:"Ring the Bells",id:"-8BaZXzF994",dur:133,verses:"Once through (verses not specified)",segs:[[0,71]]},
- {n:6,page:550,title:"Go Tell It on the Mountain",id:"-klIRTCIhMY",dur:147,verses:"All verses",segs:[[0,139]],hard:true},
- {n:7,page:"589 or 597",title:"Doxology (Praise God, from Whom All Blessings Flow)",id:"ASeIqkyHIBE",dur:41,verses:"With Amen, short piano intro",segs:[[0,33.5]],hard:true},
- {n:8,title:"Jesus Loves Me",id:"L5XCupv2duQ",dur:156,verses:"Children’s message · all verses",segs:[[0,152]],hard:true}
+ {n:1,role:"Hymn of Praise",page:549,title:"Caroling, Caroling",id:"NIymicmd3Cw",dur:101,verses:"All 3 verses, short piano break before verse 3 · no words on screen, use the hymnal",segs:[[4.2,99]],hard:true},
+ {n:2,role:"Hymn of Prayer",page:541,title:"O Little Town of Bethlehem",id:"RsVQgzKHnLM",dur:190,verses:"Verse 1, then verse 4 (O holy Child of Bethlehem)",segs:[[0,52],[133.5,180]],hard:true},
+ {n:3,role:"Hymn of Communion",page:554,title:"There’s a Song in the Air",id:"jj-yiReylGw",dur:112,verses:"Verse 1, then verse 4 (We rejoice in the light)",segs:[[0,34],[58.5,100]],hard:true},
+ {n:4,role:"Hymn of Invitation",page:534,title:"O Come, All Ye Faithful",id:"mxG3aMapL5I",dur:168,verses:"Verse 1, then “Sing, choirs of angels”",segs:[[0,105]],hard:true},
+ {n:5,role:"Benediction Response",page:550,title:"Go Tell It on the Mountain",id:"-klIRTCIhMY",dur:147,verses:"All verses",segs:[[0,139]],hard:true}
 ];
 // hard:true = the cut is where the music itself ends. Otherwise each cut is a few seconds past the last sung line
-// Everything is soft: a cut between verses fades out over MID_FADE s and back in over FADE_IN s; after the last verse
+// Between verses: the next verse waits, loaded, in a second hidden player. Over the last XF s of one part its final chord
+// fades while the next part starts, so there is no gap. If it is not ready in time, we fade out, jump and fade in. After the last verse
 // we sing, if the music goes on, it plays LAST_EXTRA s more and fades over LAST_FADE s; Stop and Pause fade too.
-const END_FADE=3, MID_FADE=4, FADE_IN=2, LAST_EXTRA=5, LAST_FADE=7, STOP_FADE=2.5, PAUSE_FADE=1.2, KEY="hymnTimes.v3";
+const XF=2.2, XF_IN=0.6, END_FADE=3, MID_FADE=2, FADE_IN=1, LAST_EXTRA=5, LAST_FADE=7, STOP_FADE=2.5, PAUSE_FADE=1.2, KEY="hymnTimes.v3";
 let gain=1,gainAnim=null,lastV=100;
 function ramp(to,secs,done){clearInterval(gainAnim);const from=gain,t0=performance.now();
   gainAnim=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/(secs*1000));gain=from+(to-from)*k;
-    if(player&&player.setVolume)player.setVolume(lastV*gain);if(k>=1){clearInterval(gainAnim);gainAnim=null;done&&done()}},40)}
+    if(player&&player.setVolume)player.setVolume(lastV*gain);if(out)out.p.setVolume(out.v*gain);if(k>=1){clearInterval(gainAnim);gainAnim=null;done&&done()}},40)}
 let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||"null");
   if(!saved){const old=JSON.parse(localStorage.getItem("hymnTimes.v2")||"{}"),ids=["b-qpRa-sWKg","idLLzk7yeS8","PpJZlEz-sgY","-8BaZXzF994","-klIRTCIhMY","ASeIqkyHIBE","n3EzRBb3PBk","L5XCupv2duQ"];
     saved={};for(const k in old)if(ids[k-1])saved[ids[k-1]]=old[k]}}catch(e){saved={}}
@@ -150,11 +147,11 @@ HYMNS.forEach(h=>{h.def=h.segs.map(s=>s.slice());if(saved[h.id])h.segs=saved[h.i
 const $=s=>document.querySelector(s);
 const fmt=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
 const len=h=>h.segs.reduce((a,s)=>a+(s[1]-s[0]),0);
+const meta=h=>`${h.role?`<b>${h.role}</b> · `:""}${h.page?`Page ${h.page} · `:""}${h.verses} · about ${fmt(len(h))}`;
 function render(){
-  $("#list").innerHTML=`<li class="prelude"><div class="top"><span class="num"></span><span class="name">Prelude: O Come, O Come, Emmanuel</span></div>
-   <div class="meta">Clarinet solo by Nora Presswood · live, no backing track</div></li>`+HYMNS.map(h=>`<li id="h${h.n}">
+  $("#list").innerHTML=HYMNS.map(h=>`<li id="h${h.n}">
    <div class="top"><span class="num">${h.n}</span><span class="name">${h.title}</span><button class="play" data-play="${h.n}" type="button">Play</button></div>
-   <div class="meta">${h.page?`Page ${h.page} · `:""}${h.verses} · about ${fmt(len(h))}</div>
+   <div class="meta">${meta(h)}</div>
    <div class="links"><a class="yt" href="https://www.youtube.com/watch?v=${h.id}" target="_blank" rel="noopener">Open on YouTube ↗</a><button class="tune" data-tune="${h.n}" type="button">Adjust times</button></div>
    <div class="edit">${h.segs.map((s,i)=>`<div class="seg">Part ${i+1}: from <input type="number" step="0.1" min="0" data-h="${h.n}" data-i="${i}" data-k="0" value="${s[0]}"> to <input type="number" step="0.1" min="0" data-h="${h.n}" data-i="${i}" data-k="1" value="${s[1]}"> sec</div>`).join("")}
      <div class="seg">${h.segs.length>1?`<button class="tune" data-join="${h.n}" type="button">Test the join</button>`:""}<button class="tune" data-end="${h.n}" type="button">Test the ending</button><button class="tune" data-reset="${h.n}" type="button">Reset</button></div>
@@ -163,52 +160,79 @@ function render(){
 render();
 function save(){const o={};HYMNS.forEach(h=>{if(JSON.stringify(h.segs)!==JSON.stringify(h.def))o[h.id]=h.segs});try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 
-let player=null,ready=false,cur=null,seg=0,plan=null,timer=null,paused=false;
+let player=null,spare=null,out=null,next=null,ready=false,cur=null,seg=0,plan=null,timer=null,paused=false;
 const tag=document.createElement("script");tag.src="https://www.youtube.com/iframe_api";
 tag.onerror=()=>warn("Could not reach YouTube. Check the internet connection, then reload this page.");
 document.head.appendChild(tag);
 if(location.protocol==="file:")warn("This page was opened as a file, so YouTube will refuse to play (Error 153). Close it and double-click “Start Hymn Player.bat” in the same folder instead.");
 window.onYouTubeIframeAPIReady=()=>{
-  player=new YT.Player("player",{width:"100%",height:"100%",
+  let up=0;
+  const make=(id,main)=>new YT.Player(id,{width:"100%",height:"100%",
     playerVars:{rel:0,playsinline:1,controls:1,disablekb:1,iv_load_policy:3,origin:location.origin&&location.origin!=="null"?location.origin:undefined},
-    events:{onReady:()=>{ready=true},onError:e=>warn("YouTube refused to play this video (error "+e.data+"). If it says 153, start the player with “Start Hymn Player.bat”.")}});
+    events:{onReady:()=>{ready=++up===2},onError:e=>{if(e.target===player)warn("YouTube refused to play this video (error "+e.data+"). If it says 153, start the player with “Start Hymn Player.bat”.")}}});
+  player=make("player");spare=make("player2");
 };
 function warn(m){const w=$("#warn");w.textContent=m;w.style.display="block"}
 function status(html){$("#status").innerHTML=html}
 
+const pane=p=>p.getIframe().closest(".pane");
+function show(p){for(const x of [player,spare])pane(x).classList.toggle("off",x!==p)}
+// Load the next part silently in the spare player and hold it at its first note (an ad there plays out unseen and muted).
+function cue(i){next={i,ready:false};spare.mute();spare.setVolume(0);spare.loadVideoById({videoId:cur.id,startSeconds:plan[i][0]})}
+function holdNext(){
+  if(!next||next.ready||!spare.getDuration)return;
+  const D=spare.getDuration(),at=plan[next.i][0];
+  if(!D||Math.abs(D-cur.dur)>4||spare.getPlayerState()!==1)return;
+  spare.pauseVideo();spare.seekTo(at,true);next.ready=true;
+}
+function swap(){
+  out={p:player,end:plan[seg][1],v:100};
+  player=spare;spare=out.p;seg=next.i;next=null;
+  player.setVolume(0);player.unMute();player.playVideo();show(player);
+}
 function start(h,custom){
   if(!ready){warn("The player is still loading. Wait a moment and try again.");return}
   $("#warn").style.display="none";
   cur=h;plan=(custom||h.segs).map(s=>s.slice());seg=0;paused=false;$("#pause").textContent="Pause";
   const L=plan[plan.length-1];if(!h.hard)L[1]=Math.min(L[1]+LAST_EXTRA,h.dur-0.5);
-  clearInterval(gainAnim);gainAnim=null;gain=1;
+  clearInterval(gainAnim);gainAnim=null;gain=1;out=null;next=null;spare.stopVideo();show(player);
   document.querySelectorAll("#list li").forEach(l=>l.classList.toggle("on",l.id==="h"+h.n));
   player.setVolume(100);player.unMute();
   player.loadVideoById({videoId:h.id,startSeconds:plan[0][0]});
+  if(plan.length>1)cue(1);
   clearInterval(timer);timer=setInterval(tick,80);
 }
 function tick(){
-  if(!cur||paused||!player.getCurrentTime)return;
+  if(!cur||!player.getCurrentTime)return;
+  holdNext();
+  if(paused)return;
+  if(out){
+    const left=out.end-out.p.getCurrentTime();out.v=left>0?100*Math.sin(Math.PI/2*Math.min(1,left/XF)):0;
+    out.p.setVolume(out.v*gain);
+    if(left<=0){out.p.pauseVideo();out=null;if(seg+1<plan.length)cue(seg+1)}
+  }
   const D=player.getDuration?player.getDuration():0;
   if(!D||Math.abs(D-cur.dur)>4){player.setVolume(100);status(`<b>${cur.n}. ${cur.title}</b> — waiting for an ad to finish…`);return}
   const t=player.getCurrentTime(),[a,b]=plan[seg],last=seg===plan.length-1;
-  const out=!last?MID_FADE:cur.hard?END_FADE:LAST_FADE, left=b-t, since=t-a;
-  let v=left<out?100*left/out:100;
-  if((seg>0||a>0)&&since<FADE_IN)v=Math.min(v,100*Math.max(0,since)/FADE_IN);
+  if(!last&&!out&&next&&next.ready&&t>=b-XF){swap();return}
+  const fade=!last?(next&&next.ready?0:MID_FADE):cur.hard?END_FADE:LAST_FADE, left=b-t, since=t-a;
+  let v=left<fade?100*left/fade:100;
+  const fin=seg>0?XF_IN:FADE_IN;
+  if((seg>0||a>0)&&since<fin)v=Math.min(v,100*Math.max(0,since)/fin);
   lastV=Math.max(0,Math.min(100,v));player.setVolume(lastV*gain);
   const done=plan.slice(0,seg).reduce((x,s)=>x+s[1]-s[0],0)+Math.max(0,t-a), total=plan.reduce((x,s)=>x+s[1]-s[0],0);
   status(`<b>${cur.n}. ${cur.title}</b> — part ${seg+1} of ${plan.length} · ${fmt(done)} / ${fmt(total)}`);
   if(t>=b){
-    if(!last){seg++;player.setVolume(0);player.seekTo(plan[seg][0],true)}
+    if(!last){next=null;spare.stopVideo();seg++;player.setVolume(0);player.seekTo(plan[seg][0],true)}
     else stop(`Finished: ${cur.title}.`);
   }
 }
-function stop(msg){clearInterval(timer);if(player&&player.stopVideo)player.stopVideo();if(player&&player.setVolume)player.setVolume(100);status(msg||"Stopped.");cur=null}
+function stop(msg){clearInterval(timer);out=null;next=null;if(spare&&spare.stopVideo)spare.stopVideo();if(player&&player.stopVideo)player.stopVideo();if(player&&player.setVolume)player.setVolume(100);status(msg||"Stopped.");cur=null}
 function softStop(){if(!cur){stop();return}const c=cur;status(`<b>${c.n}. ${c.title}</b> — fading out…`);ramp(0,STOP_FADE,()=>{if(cur===c)stop()})}
 function pause(){
   if(!cur)return;paused=!paused;
-  if(paused){$("#pause").textContent="Resume";ramp(0,PAUSE_FADE,()=>{if(paused)player.pauseVideo()})}
-  else{$("#pause").textContent="Pause";gain=0;player.setVolume(0);player.playVideo();ramp(1,PAUSE_FADE)}
+  if(paused){$("#pause").textContent="Resume";ramp(0,PAUSE_FADE,()=>{if(paused){player.pauseVideo();if(out)out.p.pauseVideo()}})}
+  else{$("#pause").textContent="Pause";gain=0;player.setVolume(0);player.playVideo();if(out)out.p.playVideo();ramp(1,PAUSE_FADE)}
 }
 document.addEventListener("click",e=>{
   const d=e.target.dataset;if(!d)return;
@@ -222,13 +246,13 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{
   const d=e.target.dataset;if(!d.h)return;
   const h=HYMNS.find(x=>x.n==d.h),v=parseFloat(e.target.value);
-  if(!isNaN(v)){h.segs[d.i][d.k]=v;save();e.target.closest("li").querySelector(".meta").textContent=`${h.page?`Page ${h.page} · `:""}${h.verses} · about ${fmt(len(h))}`}
+  if(!isNaN(v)){h.segs[d.i][d.k]=v;save();e.target.closest("li").querySelector(".meta").innerHTML=`${meta(h)}`}
 });
 $("#pause").onclick=pause;$("#stop").onclick=softStop;
 $("#full").onclick=()=>{const v=$(".vid");(v.requestFullscreen?v.requestFullscreen():Promise.reject()).catch(()=>{})};
 document.addEventListener("keydown",e=>{
   if(e.target.tagName==="INPUT")return;
-  if(e.key>="1"&&e.key<="8")start(HYMNS[e.key-1]);
+  if(e.key>="1"&&e.key<=String(HYMNS.length))start(HYMNS[e.key-1]);
   else if(e.key===" "){e.preventDefault();pause()}
   else if(e.key==="f"||e.key==="F")$("#full").click();
   else if(e.key==="Escape"&&!document.fullscreenElement)softStop();
