@@ -146,14 +146,14 @@ const HYMNS=[
  {n:3,role:"Hymn of Communion",page:554,title:"There’s a Song in the Air",id:"jj-yiReylGw",dur:112,verses:"Verse 1, then verse 4 (We rejoice in the light)",segs:[[2.5,34],[57.7,100]],hard:true},
  {n:4,role:"Hymn of Invitation",page:534,title:"O Come, All Ye Faithful",id:"mxG3aMapL5I",dur:168,verses:"Verse 1, then “Sing, choirs of angels”",segs:[[5.8,105]],hard:true},
  {n:5,role:"Benediction Response",page:550,title:"Go Tell It on the Mountain",id:"5VqivoJm4DQ",dur:178,verses:"All 3 verses, chorus first · chorus twice at the end",segs:[[5.2,168.5]],hard:true},
- {n:6,page:"589 or 597",title:"Doxology (Praise God, from Whom All Blessings Flow)",id:"HhkBwR4eJsU",dur:73,verses:"Once through, after the last line as an intro · no words on screen",segs:[[24.3,72]],hard:true}
+ {n:6,page:"589 or 597",title:"Doxology (Praise God, from Whom All Blessings Flow)",id:"ASeIqkyHIBE",dur:41,verses:"With Amen, short piano intro",segs:[[1.5,34.5]],hard:true}
 ];
 // hard:true = the cut is where the music itself ends. Otherwise each cut is a few seconds past the last sung line
 // Every part of every hymn has its own player, loaded muted and held at its first note ("ready"), so nothing loads during church.
 // Between verses: over the last XF s of one part its final chord fades while the next part starts. If that player is not ready,
 // we fade out, jump and fade in. Every hymn fades in over START_FADE s and out over END_FADE s. After the last verse
 // we sing, if the music goes on, it plays LAST_EXTRA s more and fades over LAST_FADE s; Stop and Pause fade too.
-const XF=2.2, XF_IN=1.4, START_FADE=2, END_FADE=5, MID_FADE=2, LAST_EXTRA=5, LAST_FADE=7, GLIDE=0.9, SWITCH_FADE=1.2, STOP_FADE=2.5, PAUSE_FADE=1.2, KEY="hymnTimes.v3";
+const XF=2.2, XF_IN=1.4, START_FADE=4, END_FADE=8, MID_FADE=2, LAST_EXTRA=5, LAST_FADE=8, GLIDE=0.9, SWITCH_FADE=1.2, STOP_FADE=2.5, PAUSE_FADE=1.2, KEY="hymnTimes.v3";
 let gain=1,gainAnim=null,lastV=100;
 function ramp(to,secs,done){clearInterval(gainAnim);const from=gain,t0=performance.now();
   gainAnim=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/(secs*1000));gain=from+(to-from)*k;
@@ -282,7 +282,7 @@ function tick(){
   const nextUp=!last&&!out&&cur.slots[seg+1]&&cur.slots[seg+1].state==="ready"&&cur.slots[seg+1].p!==player;
   if(nextUp&&t>=b-XF){swap();return}
   const fade=!last?(nextUp?0:MID_FADE):cur.hard?END_FADE:LAST_FADE, left=b-t, since=t-a;
-  const ease=x=>100*Math.pow(Math.max(0,Math.min(1,x)),1.5);
+  const ease=x=>{x=Math.max(0,Math.min(1,x));return 100*x*x*(3-2*x)};
   let v=left<fade?ease(left/fade):100;
   const fin=seg>0?XF_IN:START_FADE;
   if(since<fin)v=Math.min(v,ease(since/fin));
