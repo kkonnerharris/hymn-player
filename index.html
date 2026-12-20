@@ -45,6 +45,7 @@ li.editing .edit{display:block}
 .vid>div,.vid iframe{position:absolute;inset:0;width:100%;height:100%}
 .guide .help{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px}.guide .help ul{margin:0;padding-left:20px}.guide .help li{background:none;border:0;box-shadow:none;border-radius:0;padding:0;margin:4px 0;list-style:disc}
 .pane{transition:opacity .9s}.pane.off{opacity:0;pointer-events:none}
+.pane.small iframe{inset:0;margin:auto;width:480px;max-width:100%;height:270px}
 .prep{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;margin-bottom:12px;border-radius:10px;background:#fff6df;border:1px solid #e6cf94;font-weight:600}
 .prep.ok{background:#e4efe8;border-color:#a9c9b6;color:#17382f}
 .prep button{font:inherit;padding:6px 14px;border:0;border-radius:8px;background:#17382f;color:#fff;cursor:pointer}
@@ -185,12 +186,14 @@ document.head.appendChild(tag);
 if(location.protocol==="file:")warn("This page was opened as a file, so YouTube will refuse to play (Error 153). Close it and double-click “Start Hymn Player.bat” in the same folder instead.");
 window.onYouTubeIframeAPIReady=()=>{apiUp=true;setInterval(prep,250)};
 
-const SLOW=12000, SLOW_AD=60000; // after this long on one video (or its ad), start the next one too
+const SLOW=15000, GIVE_UP=120000; // after SLOW say so; after GIVE_UP put the video at the back of the line
+const busy=s=>["loading","ad","slow"].includes(s.state);
+function drop(s){if(s.up)s.p.stopVideo();s.state="wait"}
 function load(s){
   s.since=Date.now();s.state="loading";
   const go=()=>{s.p.mute();s.p.loadVideoById({videoId:s.h.id,startSeconds:s.h.segs[s.i][0]})};
   if(s.p){if(s.up)go();return}
-  const d=document.createElement("div");d.className="pane off";d.innerHTML="<div></div>";$(".vid").appendChild(d);s.pane=d;
+  const d=document.createElement("div");d.className="pane off small";d.innerHTML="<div></div>";$(".vid").appendChild(d);s.pane=d;
   s.p=new YT.Player(d.firstChild,{width:"100%",height:"100%",
     playerVars:{rel:0,playsinline:1,controls:1,disablekb:1,iv_load_policy:3,origin:location.origin&&location.origin!=="null"?location.origin:undefined},
     events:{onReady:()=>{s.up=true;go()},onError:e=>{s.tries=(s.tries||0)+1;s.state=s.tries<3&&cur!==s.h?"wait":"error";if(cur===s.h)warn("YouTube refused to play this video (error "+e.data+"). If it says 153, start the player with “Start Hymn Player.bat”.")}}});
@@ -206,11 +209,14 @@ function prep(){
       else if(cur!==s.h||s.p!==player)hold(s);
       else s.state="ready";
     }
-    if(s.state!=="ready"&&s.state!=="error"&&Date.now()-s.since>(s.state==="ad"?SLOW_AD:SLOW))s.state="slow";
+    if(busy(s)){const w=Date.now()-s.since;
+      if(w>GIVE_UP&&s.p!==player){s.tries=(s.tries||0)+1;drop(s);if(s.tries>=3)s.state="error"}
+      else if(s.state==="loading"&&w>SLOW)s.state="slow"}
   }
-  if(!slots.some(s=>s.state==="loading"||s.state==="ad")){const n=slots.filter(s=>s.state==="wait").sort((a,b)=>(a.tries||0)-(b.tries||0))[0];if(n)load(n)}
-  if(!cur){const s=slots.find(s=>s.pane&&["loading","ad","slow"].includes(s.state));if(s)show(s.p)}
-  const W={wait:"Waiting",loading:"Loading…",ad:"Ad playing, sound off",slow:"Still loading",error:"Not loaded",ready:"✓ Ready"},bad=["error","slow","ad","loading","wait"];
+  // One video at a time. While a hymn plays, only its own next part may load, so nothing competes with it.
+  if(!slots.some(busy)){const n=slots.filter(s=>s.state==="wait"&&(!cur||s.h===cur)).sort((a,b)=>(a.tries||0)-(b.tries||0))[0];if(n)load(n)}
+  if(!cur){const s=slots.find(s=>s.pane&&["loading","ad","slow"].includes(s.state));if(s&&s.pane.classList.contains("off"))show(s.p)}
+  const W={wait:"Waiting",loading:"Loading…",ad:"Ad playing, sound off",slow:"Loading, internet is slow",error:"Not loaded",ready:"✓ Ready"},bad=["error","slow","ad","loading","wait"];
   for(const h of HYMNS){
     const st=bad.find(b=>h.slots.some(s=>s.state===b))||"ready",c=$("#chip"+h.n);
     if(c.textContent!==W[st]){c.textContent=W[st];c.className="chip "+(st==="error"?"slow":st)}
@@ -218,13 +224,13 @@ function prep(){
   const ok=HYMNS.filter(h=>h.slots.every(s=>s.state==="ready")).length,all=ok===HYMNS.length;
   const msg=all?"✓ All hymns are ready":`Getting the hymns ready: ${ok} of ${HYMNS.length}`;
   if($("#prepText").textContent!==msg){$("#prepText").textContent=msg;$("#prep").classList.toggle("ok",all)}
-  $("#again").hidden=!slots.some(s=>s.state==="error"||s.state==="slow");
+  $("#again").hidden=!slots.some(s=>s.state==="error");
 }
-$("#again").onclick=()=>{for(const s of slots)if((s.state==="error"||s.state==="slow")&&s.p!==player){s.tries=0;s.state="wait"}};
+$("#again").onclick=()=>{for(const s of slots)if(s.state==="error"&&s.p!==player){s.tries=0;s.state="wait"}};
 function warn(m){const w=$("#warn");w.textContent=m;w.style.display="block"}
 function status(html){$("#status").innerHTML=html}
 
-function show(p){for(const s of slots)if(s.pane)s.pane.classList.toggle("off",s.p!==p)}
+function show(p){for(const s of slots)if(s.pane){s.pane.classList.toggle("off",s.p!==p);s.pane.classList.toggle("small",s.p!==player)}}
 function swap(){
   out={p:player,end:plan[seg][1],v:100};
   seg++;player=cur.slots[seg].p;
@@ -238,11 +244,12 @@ function start(h,custom){
   const L=plan[plan.length-1];if(!h.hard)L[1]=Math.min(L[1]+LAST_EXTRA,h.dur-0.5);
   clearInterval(gainAnim);gainAnim=null;gain=1;out=null;
   document.querySelectorAll("#list li").forEach(l=>l.classList.toggle("on",l.id==="h"+h.n));
+  for(const x of slots)if(x.h!==h&&busy(x))drop(x);
   const s=h.slots[0];
   if(s.state==="ready"){
     h.slots.forEach((x,i)=>{if(plan[i]&&x.state==="ready"&&Math.abs(plan[i][0]-h.segs[i][0])>.01)x.p.seekTo(plan[i][0],true)});
     s.p.setVolume(0);s.p.unMute();s.p.playVideo();
-  }else if(!["loading","ad"].includes(s.state)||!s.p)load(s);
+  }else if(!busy(s)||!s.p){h.slots.forEach(x=>{if(x!==s&&busy(x))drop(x)});load(s)}
   player=s.p;show(player);
   clearInterval(timer);timer=setInterval(tick,80);
 }
