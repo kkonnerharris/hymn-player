@@ -141,19 +141,19 @@ li.editing .edit{display:block}
 <script>
 {
 const HYMNS=[
- {n:1,role:"Hymn of Praise",page:549,title:"Caroling, Caroling",id:"Lc0wNQP42K0",dur:179,verses:"Verses 1 and 2 · words at the bottom of the screen",segs:[[21.5,99]],hard:true},
- {n:2,role:"Hymn of Prayer",page:541,title:"O Little Town of Bethlehem",id:"RsVQgzKHnLM",dur:190,verses:"Verse 1, then verse 4 (O holy Child of Bethlehem)",segs:[[0,52],[133.5,180]],hard:true},
- {n:3,role:"Hymn of Communion",page:554,title:"There’s a Song in the Air",id:"jj-yiReylGw",dur:112,verses:"Verse 1, then verse 4 (We rejoice in the light)",segs:[[0,34],[58.5,100]],hard:true},
- {n:4,role:"Hymn of Invitation",page:534,title:"O Come, All Ye Faithful",id:"mxG3aMapL5I",dur:168,verses:"Verse 1, then “Sing, choirs of angels”",segs:[[0,105]],hard:true},
- {n:5,role:"Benediction Response",page:550,title:"Go Tell It on the Mountain",id:"-klIRTCIhMY",dur:147,verses:"All verses",segs:[[0,139]],hard:true},
- {n:6,page:"589 or 597",title:"Doxology (Praise God, from Whom All Blessings Flow)",id:"ASeIqkyHIBE",dur:41,verses:"With Amen, short piano intro",segs:[[0,33.5]],hard:true}
+ {n:1,role:"Hymn of Praise",page:549,title:"Caroling, Caroling",id:"Lc0wNQP42K0",dur:179,verses:"Verses 1 and 2 · words at the bottom of the screen",segs:[[25.5,99]],hard:true},
+ {n:2,role:"Hymn of Prayer",page:541,title:"O Little Town of Bethlehem",id:"RsVQgzKHnLM",dur:190,verses:"Verse 1, then verse 4 (O holy Child of Bethlehem)",segs:[[6.2,52],[133.5,180]],hard:true},
+ {n:3,role:"Hymn of Communion",page:554,title:"There’s a Song in the Air",id:"jj-yiReylGw",dur:112,verses:"Verse 1, then verse 4 (We rejoice in the light)",segs:[[2.5,34],[58.5,100]],hard:true},
+ {n:4,role:"Hymn of Invitation",page:534,title:"O Come, All Ye Faithful",id:"mxG3aMapL5I",dur:168,verses:"Verse 1, then “Sing, choirs of angels”",segs:[[5.8,105]],hard:true},
+ {n:5,role:"Benediction Response",page:550,title:"Go Tell It on the Mountain",id:"-klIRTCIhMY",dur:147,verses:"All verses",segs:[[6,139]],hard:true},
+ {n:6,page:"589 or 597",title:"Doxology (Praise God, from Whom All Blessings Flow)",id:"ASeIqkyHIBE",dur:41,verses:"With Amen, short piano intro",segs:[[1.5,33.5]],hard:true}
 ];
 // hard:true = the cut is where the music itself ends. Otherwise each cut is a few seconds past the last sung line
 // Every part of every hymn has its own player, loaded muted and held at its first note ("ready"), so nothing loads during church.
 // Between verses: over the last XF s of one part its final chord fades while the next part starts. If that player is not ready,
 // we fade out, jump and fade in. Every hymn fades in over START_FADE s and out over END_FADE s. After the last verse
 // we sing, if the music goes on, it plays LAST_EXTRA s more and fades over LAST_FADE s; Stop and Pause fade too.
-const XF=2.2, XF_IN=0.6, START_FADE=2.5, END_FADE=5, MID_FADE=2, LAST_EXTRA=5, LAST_FADE=7, STOP_FADE=2.5, PAUSE_FADE=1.2, KEY="hymnTimes.v3";
+const XF=2.2, XF_IN=0.6, START_FADE=2, END_FADE=5, MID_FADE=2, LAST_EXTRA=5, LAST_FADE=7, STOP_FADE=2.5, PAUSE_FADE=1.2, KEY="hymnTimes.v3";
 let gain=1,gainAnim=null,lastV=100;
 function ramp(to,secs,done){clearInterval(gainAnim);const from=gain,t0=performance.now();
   gainAnim=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/(secs*1000));gain=from+(to-from)*k;
