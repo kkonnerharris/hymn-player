@@ -142,8 +142,8 @@ li.editing .edit{display:block}
 {
 const HYMNS=[
  {n:1,role:"Hymn of Praise",page:549,title:"Caroling, Caroling",id:"VCBWcstdLyM",dur:176,verses:"Piano only · no singing · use the hymnal for the words",segs:[[0,172]],hard:true},
- {n:2,role:"Hymn of Prayer",page:541,title:"O Little Town of Bethlehem",id:"RsVQgzKHnLM",dur:190,verses:"Verse 1, then verse 4 (O holy Child of Bethlehem)",segs:[[6.2,52],[133.5,180]],hard:true},
- {n:3,role:"Hymn of Communion",page:554,title:"There’s a Song in the Air",id:"jj-yiReylGw",dur:112,verses:"Verse 1, then verse 4 (We rejoice in the light)",segs:[[2.5,34],[58.5,100]],hard:true},
+ {n:2,role:"Hymn of Prayer",page:541,title:"O Little Town of Bethlehem",id:"RsVQgzKHnLM",dur:190,verses:"Verse 1, then verse 4 (O holy Child of Bethlehem)",segs:[[6.2,52],[132.7,180]],hard:true},
+ {n:3,role:"Hymn of Communion",page:554,title:"There’s a Song in the Air",id:"jj-yiReylGw",dur:112,verses:"Verse 1, then verse 4 (We rejoice in the light)",segs:[[2.5,34],[57.7,100]],hard:true},
  {n:4,role:"Hymn of Invitation",page:534,title:"O Come, All Ye Faithful",id:"mxG3aMapL5I",dur:168,verses:"Verse 1, then “Sing, choirs of angels”",segs:[[5.8,105]],hard:true},
  {n:5,role:"Benediction Response",page:550,title:"Go Tell It on the Mountain",id:"5VqivoJm4DQ",dur:178,verses:"All 3 verses, chorus first · chorus twice at the end",segs:[[5.2,168.5]],hard:true},
  {n:6,page:"589 or 597",title:"Doxology (Praise God, from Whom All Blessings Flow)",id:"HhkBwR4eJsU",dur:73,verses:"Once through, after the last line as an intro · no words on screen",segs:[[24.3,72]],hard:true}
@@ -153,7 +153,7 @@ const HYMNS=[
 // Between verses: over the last XF s of one part its final chord fades while the next part starts. If that player is not ready,
 // we fade out, jump and fade in. Every hymn fades in over START_FADE s and out over END_FADE s. After the last verse
 // we sing, if the music goes on, it plays LAST_EXTRA s more and fades over LAST_FADE s; Stop and Pause fade too.
-const XF=2.2, XF_IN=0.6, START_FADE=2, END_FADE=5, MID_FADE=2, LAST_EXTRA=5, LAST_FADE=7, SWITCH_FADE=1.2, STOP_FADE=2.5, PAUSE_FADE=1.2, KEY="hymnTimes.v3";
+const XF=2.2, XF_IN=1.4, START_FADE=2, END_FADE=5, MID_FADE=2, LAST_EXTRA=5, LAST_FADE=7, GLIDE=0.9, SWITCH_FADE=1.2, STOP_FADE=2.5, PAUSE_FADE=1.2, KEY="hymnTimes.v3";
 let gain=1,gainAnim=null,lastV=100;
 function ramp(to,secs,done){clearInterval(gainAnim);const from=gain,t0=performance.now();
   gainAnim=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/(secs*1000));gain=from+(to-from)*k;
@@ -191,17 +191,18 @@ const busy=s=>["loading","ad","slow"].includes(s.state);
 function drop(s){if(s.up)s.p.stopVideo();s.state="wait"}
 function load(s){
   s.since=Date.now();s.state="loading";
-  const go=()=>{s.p.mute();s.p.loadVideoById({videoId:s.h.id,startSeconds:s.h.segs[s.i][0]})};
+  const go=()=>{if(s.state!=="loading")return;s.p.mute();s.p.loadVideoById({videoId:s.h.id,startSeconds:s.h.segs[s.i][0]})};
   if(s.p){if(s.up)go();return}
   const d=document.createElement("div");d.className="pane off small";d.innerHTML="<div></div>";$(".vid").appendChild(d);s.pane=d;
   s.p=new YT.Player(d.firstChild,{width:"100%",height:"100%",
     playerVars:{rel:0,playsinline:1,controls:1,disablekb:1,iv_load_policy:3,origin:location.origin&&location.origin!=="null"?location.origin:undefined},
-    events:{onReady:()=>{s.up=true;go()},onError:e=>{s.tries=(s.tries||0)+1;s.state=s.tries<3&&cur!==s.h?"wait":"error";if(cur===s.h)warn("YouTube refused to play this video (error "+e.data+"). If it says 153, start the player with “Start Hymn Player.bat”.")}}});
+    events:{onReady:()=>{s.up=true;s.p.mute();go()},onError:e=>{s.tries=(s.tries||0)+1;s.state=s.tries<3&&cur!==s.h?"wait":"error";if(cur===s.h)warn("YouTube refused to play this video (error "+e.data+"). If it says 153, start the player with “Start Hymn Player.bat”.")}}});
 }
 const real=s=>{const D=s.up&&s.p.getDuration?s.p.getDuration():0;return D>0&&Math.abs(D-s.h.dur)<=4};
 function hold(s){s.p.setVolume(0);s.p.mute();s.p.pauseVideo();s.p.seekTo(s.h.segs[s.i][0],true);s.state="ready"}
 // Runs four times a second: loads the videos one after another and holds each at its first note.
 function prep(){
+  for(const s of slots)if(s.state==="wait"&&s.up&&s.p!==player&&s.p.getPlayerState&&[1,3].includes(s.p.getPlayerState()))s.p.stopVideo();
   for(const s of slots){
     if(s.state!=="loading"&&s.state!=="ad"&&s.state!=="slow")continue;
     if(s.up&&s.p.getPlayerState&&s.p.getPlayerState()===1){
@@ -234,16 +235,17 @@ function show(p){for(const s of slots)if(s.pane){s.pane.classList.toggle("off",s
 function swap(){
   out={p:player,end:plan[seg][1],v:100};
   seg++;player=cur.slots[seg].p;
-  player.setVolume(0);player.unMute();player.playVideo();show(player);
+  lastV=0;player.setVolume(0);player.unMute();player.playVideo();show(player);
 }
 function start(h,custom){
   if(!apiUp){warn("The player is still loading. Wait a moment and try again.");return}
   if(switching)return;
+  if(custom&&h.slots.some(s=>s.state!=="ready")){warn("Wait until this hymn says Ready, then test it.");return}
   if(cur){switching=true;status("Fading out…");ramp(0,paused?.05:SWITCH_FADE,()=>{switching=false;stop();start(h,custom)});return}
   $("#warn").style.display="none";
   cur=h;plan=(custom||h.segs).map(s=>s.slice());seg=0;paused=false;$("#pause").textContent="Pause";
   const L=plan[plan.length-1];if(!h.hard)L[1]=Math.min(L[1]+LAST_EXTRA,h.dur-0.5);
-  clearInterval(gainAnim);gainAnim=null;gain=1;out=null;
+  clearInterval(gainAnim);gainAnim=null;gain=1;out=null;lastV=0;
   document.querySelectorAll("#list li").forEach(l=>l.classList.toggle("on",l.id==="h"+h.n));
   for(const x of slots)if(x.h!==h&&busy(x))drop(x);
   const s=h.slots[0];
@@ -262,13 +264,16 @@ function clock(p){
   if(e<c.e&&c.e-e<.6)e=c.e;
   return c.e=e;
 }
+let glideAt=0;
+const glide=(from,to,step)=>from+Math.max(-step,Math.min(step,to-from));
 function tick(){
+  const nowT=performance.now(),step=100*Math.min(.1,(nowT-glideAt)/1000)/GLIDE;glideAt=nowT;
   if(!cur||!player||!player.getCurrentTime)return;
   if(paused)return;
   if(out){
-    const left=out.end-clock(out.p);out.v=left>0?100*Math.sin(Math.PI/2*Math.min(1,left/XF)):0;
+    const left=out.end-clock(out.p);out.v=glide(out.v,left>0?100*Math.sin(Math.PI/2*Math.min(1,left/XF)):0,step);
     out.p.setVolume(out.v*gain);
-    if(left<=0){const s=cur.slots.find(x=>x.p===out.p);out=null;hold(s)}
+    if(left<=0&&out.v<=1){const s=cur.slots.find(x=>x.p===out.p);out=null;hold(s)}
   }
   const D=player.getDuration?player.getDuration():0;
   if(!D||Math.abs(D-cur.dur)>4){player.mute&&player.mute();status(`<b>${cur.n}. ${cur.title}</b> — loading, or waiting for a silent ad to finish…`);return}
@@ -281,11 +286,11 @@ function tick(){
   let v=left<fade?ease(left/fade):100;
   const fin=seg>0?XF_IN:START_FADE;
   if(since<fin)v=Math.min(v,ease(since/fin));
-  lastV=Math.max(0,Math.min(100,v));player.setVolume(lastV*gain);
+  lastV=glide(lastV,Math.max(0,Math.min(100,v)),step);player.setVolume(lastV*gain);
   const done=plan.slice(0,seg).reduce((x,s)=>x+s[1]-s[0],0)+Math.max(0,t-a), total=plan.reduce((x,s)=>x+s[1]-s[0],0);
   status(`<b>${cur.n}. ${cur.title}</b> — part ${seg+1} of ${plan.length} · ${fmt(done)} / ${fmt(total)}`);
   if(t>=b){
-    if(!last){seg++;player.setVolume(0);player.seekTo(plan[seg][0],true)}
+    if(!last){seg++;lastV=0;player.setVolume(0);player.seekTo(plan[seg][0],true)}
     else stop(`Finished: ${cur.title}.`);
   }
 }
