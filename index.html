@@ -88,7 +88,7 @@ li.editing .edit{display:block}
 <header>
   <svg class="logo" viewBox="40 30 520 730" role="img" aria-label="Disciples of Christ chalice"><path fill="#fff" d="M107.5 237.4s7 16.8 19.9 37.7l328 23.4L375 117l-290 2 22.5 118.4z"/><path fill="#c8102e" d="M70.8 41.6h470.1S572 287 324 427.5c0 0-31.2 211.8 127.2 304.2l-5.5 19.2H167.9l-6.4-19.1S309.4 669.6 288 427.5c0 0-119.4-78.2-160.4-152.5l105.3-63.4L376 291.8h75.1l-186-99.5L369 129.6h-67.3l-75.5 41.9-73-39.2H90.1l103.5 57.3-86.1 47.7c0 .1-43.3-74.1-36.7-195.7z"/></svg>
   <div class="brand"><p class="church">First Christian Church</p><h1>Sunday Service</h1></div>
-  <p class="keys">Piano · plays only the verses we sing · needs internet<br><kbd>1</kbd>–<kbd>6</kbd> choose a hymn · <kbd>Space</kbd> pause · <kbd>F</kbd> full screen · <kbd>Esc</kbd> stop</p>
+  <p class="keys">Piano · plays only the verses we sing · needs internet<br><kbd>1</kbd>–<kbd>9</kbd> choose a hymn · <kbd>Space</kbd> pause · <kbd>F</kbd> full screen · <kbd>Esc</kbd> stop</p>
 </header>
 <main>
   <ol id="list"></ol>
@@ -141,12 +141,15 @@ li.editing .edit{display:block}
 <script>
 {
 const HYMNS=[
- {n:1,role:"Hymn of Praise",page:549,title:"Caroling, Caroling",id:"VCBWcstdLyM",dur:176,verses:"Piano only · no singing · use the hymnal for the words",segs:[[0,172]],hard:true},
- {n:2,role:"Hymn of Prayer",page:541,title:"O Little Town of Bethlehem",id:"RsVQgzKHnLM",dur:190,verses:"Verse 1, then verse 4 (O holy Child of Bethlehem)",segs:[[4.2,52],[132.7,180]],hard:true},
- {n:3,role:"Hymn of Communion",page:554,title:"There’s a Song in the Air",id:"jj-yiReylGw",dur:112,verses:"Verse 1, then verse 4 (We rejoice in the light)",segs:[[0.6,34],[57.7,100]],hard:true},
- {n:4,role:"Hymn of Invitation",page:534,title:"O Come, All Ye Faithful",id:"mxG3aMapL5I",dur:168,verses:"Verses 1 and 2 (verse 2: Sing, choirs of angels)",segs:[[3.8,105]],hard:true},
- {n:5,role:"Benediction Response",page:550,title:"Go Tell It on the Mountain",id:"5VqivoJm4DQ",dur:178,verses:"All 3 verses, chorus first · chorus twice at the end",segs:[[3.2,168.5]],hard:true},
- {n:6,page:"589 or 597",title:"Doxology (Praise God, from Whom All Blessings Flow)",id:"ASeIqkyHIBE",dur:41,verses:"With Amen, short piano intro",segs:[[0,34.5]],hard:true}
+ {n:1,role:"Prelude",title:"Joy to the World",id:"b-qpRa-sWKg",dur:146,verses:"Piano only · whole song",segs:[[0,133.5]],hard:true},
+ {n:2,role:"Hymn of Praise",page:549,title:"Caroling, Caroling",id:"VCBWcstdLyM",dur:176,verses:"Piano only · no singing · use the hymnal for the words",segs:[[0,172]],hard:true},
+ {n:3,role:"Children’s Message",title:"This Little Light of Mine",id:"gps4SdtCy6I",dur:203,verses:"Happy kids’ band version · no singing · click Stop when the kids are settled",segs:[[0,200]],hard:true},
+ {n:4,role:"Hymn of Prayer",page:541,title:"O Little Town of Bethlehem",id:"RsVQgzKHnLM",dur:190,verses:"Verse 1, then verse 4 (O holy Child of Bethlehem)",segs:[[4.2,52],[132.7,180]],hard:true},
+ {n:5,role:"Hymn of Communion",page:554,title:"There’s a Song in the Air",id:"jj-yiReylGw",dur:112,verses:"Verse 1, then verse 4 (We rejoice in the light)",segs:[[0.6,34],[57.7,100]],hard:true},
+ {n:6,role:"Offering",title:"Silent Night",id:"8ndEYC8j6c4",dur:204,verses:"Soft piano · whole song · click Stop when the offering is done",segs:[[0,192]],hard:true},
+ {n:7,page:"589 or 597",title:"Doxology (Praise God, from Whom All Blessings Flow)",id:"ASeIqkyHIBE",dur:41,verses:"With Amen, short piano intro",segs:[[0,34.5]],hard:true},
+ {n:8,role:"Hymn of Invitation",page:534,title:"O Come, All Ye Faithful",id:"mxG3aMapL5I",dur:168,verses:"Verses 1 and 2 (verse 2: Sing, choirs of angels)",segs:[[3.8,105]],hard:true},
+ {n:9,role:"Benediction Response",page:550,title:"Go Tell It on the Mountain",id:"5VqivoJm4DQ",dur:178,verses:"All 3 verses, chorus first · chorus twice at the end",segs:[[3.2,168.5]],hard:true}
 ];
 // hard:true = the cut is where the music itself ends. Otherwise each cut is a few seconds past the last sung line
 // Every part of every hymn has its own player, loaded muted and held at its first note ("ready"), so nothing loads during church.
