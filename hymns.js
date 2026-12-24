@@ -16,7 +16,7 @@
 const HYMNS = [
   {n: 1, role: "Advent Lighting", page: 535, title: "It Came Upon the Midnight Clear",
    id: "XC35laFRXm8", dur: 185, verses: "Verse 1, then verse 4 (For lo, the days are hast’ning on)",
-   segs: [[0, 48.7], [125.7, 173]], hard: true, blend: 1.2},
+   segs: [[0, 49.1], [127.8, 173]], hard: true, blend: 0.3},
 
   {n: 2, role: "Part 1: The Promise", page: 542, title: "O Come, O Come, Emmanuel",
    id: "gNiSLKwB3lY", dur: 237, verses: "Verse 1, then verse 4 (O come, Desire of nations)",
