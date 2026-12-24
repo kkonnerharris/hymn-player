@@ -18,7 +18,7 @@ const HYMNS = [
 
   {n: 2, role: "Part 1: The Promise", page: 542, title: "O Come, O Come, Emmanuel",
    id: "gNiSLKwB3lY", dur: 237, verses: "Verse 1, then verse 4 (O come, Desire of nations)",
-   segs: [[3.4, 63.4], [165.8, 225]], hard: true},
+   segs: [[3.4, 61.5], [165.8, 225]], hard: true},
 
   {n: 3, role: "Part 2: A Humble Arrival", page: 552, title: "Away in a Manger",
    id: "Z1BJts6GfXo", dur: 137, verses: "All 3 verses",
