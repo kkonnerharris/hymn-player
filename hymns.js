@@ -12,11 +12,11 @@
 //   hard    true = the last cut is where the music itself ends.
 //           Otherwise the last part plays a few seconds past its cut and fades out.
 //   blend   seconds: a short handover on the held last chord. The first part's end minus this, and the
-//           next part's start, must be the same spot in the tune, so the music carries on in time.
+//           next part's start, should both fall on that ringing chord, so there is no gap or clash.
 const HYMNS = [
   {n: 1, role: "Advent Lighting", page: 535, title: "It Came Upon the Midnight Clear",
    id: "XC35laFRXm8", dur: 185, verses: "Verse 1, then verse 4 (For lo, the days are hast’ning on)",
-   segs: [[0, 49.1], [127.8, 173]], hard: true, blend: 0.3},
+   segs: [[0, 49.9], [127.5, 173]], hard: true, blend: 0.35},
 
   {n: 2, role: "Part 1: The Promise", page: 542, title: "O Come, O Come, Emmanuel",
    id: "gNiSLKwB3lY", dur: 237, verses: "Verse 1, then verse 4 (O come, Desire of nations)",
