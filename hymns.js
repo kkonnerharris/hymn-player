@@ -13,10 +13,14 @@
 //           Otherwise the last part plays a few seconds past its cut and fades out.
 //   blend   seconds: a short handover on the held last chord. The first part's end minus this, and the
 //           next part's start, should both fall on that ringing chord, so there is no gap or clash.
+//   words   [from, until]: the piano plays straight through (no cut), but until the music reaches
+//           `until` the screen shows this video from `from` instead, with the sound off. Used to sing
+//           verse 1 over the piano of verse 3, which then runs into verse 4 the way it was played.
+//   fade    seconds the ending fades over (optional)
 const HYMNS = [
   {n: 1, role: "Advent Lighting", page: 535, title: "It Came Upon the Midnight Clear",
    id: "XC35laFRXm8", dur: 185, verses: "Verse 1, then verse 4 (For lo, the days are hast’ning on)",
-   segs: [[0, 49.9], [127.5, 173]], hard: true, blend: 0.35},
+   segs: [[79, 176.5]], hard: true, words: [0, 128], fade: 3},
 
   {n: 2, role: "Part 1: The Promise", page: 542, title: "O Come, O Come, Emmanuel",
    id: "gNiSLKwB3lY", dur: 237, verses: "Verse 1, then verse 4 (O come, Desire of nations)",

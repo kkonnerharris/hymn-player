@@ -103,7 +103,7 @@ function render() {
    <div class="meta">${meta(h)}</div>
    <div class="links"><span class="chip" id="chip${h.n}">Waiting</span><a class="yt" href="https://www.youtube.com/watch?v=${h.id}" target="_blank" rel="noopener">Open on YouTube ↗</a><button class="tune" data-tune="${h.n}" type="button">Adjust times</button></div>
    <div class="edit">${h.segs.map((s, i) => `<div class="seg">Part ${i + 1}: from <input type="number" step="0.1" min="0" data-h="${h.n}" data-i="${i}" data-k="0" value="${s[0]}"> to <input type="number" step="0.1" min="0" data-h="${h.n}" data-i="${i}" data-k="1" value="${s[1]}"> sec</div>`).join("")}
-     <div class="seg">${h.segs.length > 1 ? `<button class="tune" data-join="${h.n}" type="button">Test the join</button>` : ""}<button class="tune" data-end="${h.n}" type="button">Test the ending</button><button class="tune" data-reset="${h.n}" type="button">Reset</button></div>
+     <div class="seg">${h.segs.length > 1 || h.words ? `<button class="tune" data-join="${h.n}" type="button">Test the join</button>` : ""}<button class="tune" data-end="${h.n}" type="button">Test the ending</button><button class="tune" data-reset="${h.n}" type="button">Reset</button></div>
    </div></li>`).join("");
 }
 render();
@@ -125,6 +125,7 @@ let player = null;      // the YouTube player we hear right now
 let out = null;         // the player fading out while the next part starts: {p, end, v}
 let cur = null;         // the hymn playing
 let seg = 0;            // which part of it
+let words = null;       // the silent player showing the words, while it is on screen
 let plan = null;        // the parts being played: [from, to] pairs
 let timer = null;
 let paused = false;
@@ -138,7 +139,15 @@ HYMNS.forEach(h => {
     slots.push(x);
     return x;
   });
+  // A silent extra player that only shows the words (see "words" in hymns.js).
+  if (h.words) {
+    const x = {h, i: h.segs.length, words: true, p: null, up: false, state: "wait", since: 0};
+    slots.push(x);
+    h.slots.push(x);
+  }
 });
+// Where a slot waits: the first note of its part, or the first words to show.
+const at = s => s.words ? s.h.words[0] : s.h.segs[s.i][0];
 
 
 // ---------- Loading YouTube ----------
@@ -170,7 +179,7 @@ function load(s) {
   const go = () => {
     if (s.state !== "loading") return;
     s.p.mute();
-    s.p.loadVideoById({videoId: s.h.id, startSeconds: s.h.segs[s.i][0]});
+    s.p.loadVideoById({videoId: s.h.id, startSeconds: at(s)});
   };
   if (s.p) {
     if (s.up) go();
@@ -215,7 +224,7 @@ function hold(s) {
   s.p.setVolume(0);
   s.p.mute();
   s.p.pauseVideo();
-  s.p.seekTo(s.h.segs[s.i][0], true);
+  s.p.seekTo(at(s), true);
   s.state = "ready";
 }
 
@@ -295,7 +304,7 @@ function show(p) {
   for (const s of slots)
     if (s.pane) {
       s.pane.classList.toggle("off", s.p !== p);
-      s.pane.classList.toggle("small", s.p !== player);
+      s.pane.classList.toggle("small", s.p !== player && s !== words);
     }
 }
 
@@ -365,7 +374,17 @@ function start(h, custom) {
     load(s);
   }
   player = s.p;
-  show(player);
+  const w = h.slots.find(x => x.words);
+  words = null;
+  if (w && w.state === "ready" && s.state === "ready" && plan[0][0] < h.words[1]) {
+    words = w;
+    const skip = plan[0][0] - h.segs[0][0];
+    if (skip > .01) w.p.seekTo(h.words[0] + skip, true);
+    w.p.mute();
+    w.p.playVideo();
+  }
+  wordsFixed = 0;
+  show(words ? words.p : player);
   clearInterval(timer);
   timer = setInterval(tick, 30);
 }
@@ -383,7 +402,22 @@ function clock(p) {
   return c.e = e;
 }
 
-let glideAt = 0;
+let glideAt = 0, wordsFixed = 0;
+// Keep the words in step with the piano, and take them off once the piano's own video has the right ones.
+function followWords(t) {
+  if (t >= cur.words[1]) {
+    const w = words;
+    words = null;
+    show(player);
+    setTimeout(() => { if (words !== w) hold(w); }, 1000);  // after it has faded from the screen
+    return;
+  }
+  const want = cur.words[0] + t - cur.segs[0][0];
+  if (words.p.getPlayerState() === 1 && Math.abs(clock(words.p) - want) > .5 && performance.now() - wordsFixed > 4000) {
+    wordsFixed = performance.now();
+    words.p.seekTo(want + .2, true);
+  }
+}
 // Move `from` toward `to` by at most `step`.
 const glide = (from, to, step) => from + Math.max(-step, Math.min(step, to - from));
 // Smooth 0-1 curve, scaled to volume 0-100.
@@ -440,6 +474,7 @@ function tick() {
   if (player.isMuted()) player.unMute();
 
   const t = clock(player), [a, b] = plan[seg], last = seg === plan.length - 1;
+  if (words) followWords(t);
   const nextUp = !last && !out && cur.slots[seg + 1] && cur.slots[seg + 1].state === "ready" && cur.slots[seg + 1].p !== player;
   if (nextUp && t >= b - (cur.blend ? cur.blend + LEAD : XF)) {
     swap();
@@ -447,7 +482,7 @@ function tick() {
   }
 
   // Volume: fade in at the start of the part, fade out at its end.
-  const fade = !last ? (nextUp ? 0 : MID_FADE) : cur.hard ? END_FADE : LAST_FADE;
+  const fade = !last ? (nextUp ? 0 : MID_FADE) : cur.fade || (cur.hard ? END_FADE : LAST_FADE);
   const left = b - t, since = t - a;
   let v = left < fade ? ease(left / fade) : 100;
   const fin = seg > 0 ? (cur.blend || XF_IN) : START_FADE;
@@ -477,6 +512,7 @@ function stop(msg) {
   const h = cur;
   cur = null;
   player = null;
+  words = null;
   if (h) for (const s of h.slots) if (s.up && (s.state === "ready" || real(s))) hold(s);
   status(msg || "Stopped.");
 }
@@ -502,6 +538,7 @@ function pause() {
       if (paused && player && player.pauseVideo) {
         player.pauseVideo();
         if (out) out.p.pauseVideo();
+        if (words) words.p.pauseVideo();
       }
     });
   } else {
@@ -511,6 +548,7 @@ function pause() {
     player.setVolume(0);
     player.playVideo();
     if (out) out.p.playVideo();
+    if (words) words.p.playVideo();
     ramp(1, PAUSE_FADE);
   }
 }
@@ -524,7 +562,8 @@ document.addEventListener("click", e => {
   const h = HYMNS.find(x => x.n == (d.play || d.tune || d.join || d.end || d.reset));
   if (d.play) start(h);
   if (d.tune) $("#h" + h.n).classList.toggle("editing");
-  if (d.join) start(h, [[Math.max(0, h.segs[0][1] - 7), h.segs[0][1]], [h.segs[1][0], h.segs[1][0] + 16]]);
+  if (d.join && h.words) start(h, [[h.words[1] - 9, h.words[1] + 16]]);
+  else if (d.join) start(h, [[Math.max(0, h.segs[0][1] - 7), h.segs[0][1]], [h.segs[1][0], h.segs[1][0] + 16]]);
   if (d.end) {
     const l = h.segs[h.segs.length - 1];
     start(h, [[Math.max(l[0], l[1] - 6), l[1]]]);
