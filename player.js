@@ -16,6 +16,8 @@
 
 const XF = 3.4;           // overlap when one verse hands over to the next player
 const XF_IN = 2.6;        // fade-in of a later part (parts start this long before their words)
+const LEAD = 0.2;         // "blend" hymns: start the next player this early, as YouTube takes a moment
+const BLEND_MAX = 2;      // "blend" hymns: if the next player stalls, let go this long after the cut
 const START_FADE = 4;     // fade-in at the start of a hymn
 const END_FADE = 8;       // fade-out at the end of a "hard" hymn
 const MID_FADE = 2;       // fade-out between parts when the next player isn't ready
@@ -299,7 +301,7 @@ function show(p) {
 
 // Hand over to the next part's player while the current one fades out.
 function swap() {
-  out = {p: player, end: plan[seg][1], v: 100};
+  out = {p: player, end: plan[seg][1], v: 100, late: plan[seg][1] + BLEND_MAX};
   seg++;
   player = cur.slots[seg].p;
   lastV = 0;
@@ -398,6 +400,24 @@ function tick() {
   if (!cur || !player || !player.getCurrentTime) return;
   if (paused) return;
 
+  // "Blend" hymns: the old part stays at full volume until the new one is really playing, then they
+  // trade places over the held chord. The two always add up to full loudness, so there is no gap.
+  if (out && cur.blend) {
+    const k = Math.max(0, Math.min(1, (clock(player) - plan[seg][0]) / cur.blend));
+    const give = Math.max(0, Math.min(1, out.late - clock(out.p)));
+    if (player.isMuted()) player.unMute();
+    lastV = 100 * Math.sin(Math.PI / 2 * k);
+    out.v = 100 * Math.cos(Math.PI / 2 * k) * give;
+    player.setVolume(lastV * gain);
+    out.p.setVolume(out.v * gain);
+    if (k >= 1 || give <= 0) {
+      const s = cur.slots.find(x => x.p === out.p);
+      out = null;
+      hold(s);
+    }
+    return;
+  }
+
   // The previous part's player, fading out under the new one.
   if (out) {
     const left = out.end - clock(out.p);
@@ -421,7 +441,7 @@ function tick() {
 
   const t = clock(player), [a, b] = plan[seg], last = seg === plan.length - 1;
   const nextUp = !last && !out && cur.slots[seg + 1] && cur.slots[seg + 1].state === "ready" && cur.slots[seg + 1].p !== player;
-  if (nextUp && t >= b - XF) {
+  if (nextUp && t >= b - (cur.blend ? cur.blend + LEAD : XF)) {
     swap();
     return;
   }
@@ -430,7 +450,7 @@ function tick() {
   const fade = !last ? (nextUp ? 0 : MID_FADE) : cur.hard ? END_FADE : LAST_FADE;
   const left = b - t, since = t - a;
   let v = left < fade ? ease(left / fade) : 100;
-  const fin = seg > 0 ? XF_IN : START_FADE;
+  const fin = seg > 0 ? (cur.blend || XF_IN) : START_FADE;
   if (since < fin) v = Math.min(v, ease(since / fin));
   lastV = glide(lastV, Math.max(0, Math.min(100, v)), step);
   player.setVolume(lastV * gain);

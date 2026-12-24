@@ -11,10 +11,12 @@
 //   segs    the parts to play, as [from, to] in seconds; several parts skip the verses we don't sing
 //   hard    true = the last cut is where the music itself ends.
 //           Otherwise the last part plays a few seconds past its cut and fades out.
+//   blend   seconds: a short handover on the held last chord. The first part's end minus this, and the
+//           next part's start, must be the same spot in the tune, so the music carries on in time.
 const HYMNS = [
   {n: 1, role: "Advent Lighting", page: 535, title: "It Came Upon the Midnight Clear",
    id: "XC35laFRXm8", dur: 185, verses: "Verse 1, then verse 4 (For lo, the days are hast’ning on)",
-   segs: [[0, 49.3], [124.1, 173]], hard: true},
+   segs: [[0, 48.7], [125.7, 173]], hard: true, blend: 1.2},
 
   {n: 2, role: "Part 1: The Promise", page: 542, title: "O Come, O Come, Emmanuel",
    id: "gNiSLKwB3lY", dur: 237, verses: "Verse 1, then verse 4 (O come, Desire of nations)",
