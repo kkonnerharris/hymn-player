@@ -14,8 +14,8 @@
 
 // ---------- Settings (seconds) ----------
 
-const XF = 2.2;           // overlap when one verse hands over to the next player
-const XF_IN = 1.4;        // fade-in of a later part
+const XF = 3.4;           // overlap when one verse hands over to the next player
+const XF_IN = 2.6;        // fade-in of a later part (parts start this long before their words)
 const START_FADE = 4;     // fade-in at the start of a hymn
 const END_FADE = 8;       // fade-out at the end of a "hard" hymn
 const MID_FADE = 2;       // fade-out between parts when the next player isn't ready
@@ -504,7 +504,7 @@ document.addEventListener("click", e => {
   const h = HYMNS.find(x => x.n == (d.play || d.tune || d.join || d.end || d.reset));
   if (d.play) start(h);
   if (d.tune) $("#h" + h.n).classList.toggle("editing");
-  if (d.join) start(h, [[Math.max(0, h.segs[0][1] - 7), h.segs[0][1]], [h.segs[1][0], h.segs[1][0] + 7]]);
+  if (d.join) start(h, [[Math.max(0, h.segs[0][1] - 7), h.segs[0][1]], [h.segs[1][0], h.segs[1][0] + 16]]);
   if (d.end) {
     const l = h.segs[h.segs.length - 1];
     start(h, [[Math.max(l[0], l[1] - 6), l[1]]]);

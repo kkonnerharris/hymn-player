@@ -14,11 +14,11 @@
 const HYMNS = [
   {n: 1, role: "Advent Lighting", page: 535, title: "It Came Upon the Midnight Clear",
    id: "XC35laFRXm8", dur: 185, verses: "Verse 1, then verse 4 (For lo, the days are hast’ning on)",
-   segs: [[2.7, 49.4], [125.5, 173]], hard: true},
+   segs: [[0, 49.3], [124.1, 173]], hard: true},
 
   {n: 2, role: "Part 1: The Promise", page: 542, title: "O Come, O Come, Emmanuel",
    id: "gNiSLKwB3lY", dur: 237, verses: "Verse 1, then verse 4 (O come, Desire of nations)",
-   segs: [[3.4, 61.5], [165.8, 225]], hard: true},
+   segs: [[0, 62.3], [164.4, 228]], hard: true},
 
   {n: 3, role: "Part 2: A Humble Arrival", page: 552, title: "Away in a Manger",
    id: "Z1BJts6GfXo", dur: 137, verses: "All 3 verses",
@@ -26,15 +26,15 @@ const HYMNS = [
 
   {n: 4, role: "Part 3: Glory in the Highest", page: 537, title: "Hark! The Herald Angels Sing",
    id: "s5ccMdKNnd8", dur: 201, verses: "Verse 1, then verse 3 (Hail the heav’n-born Prince of Peace)",
-   segs: [[5.2, 69.5], [124.6, 187]], hard: true},
+   segs: [[5.2, 69.3], [123.2, 187]], hard: true},
 
   {n: 5, role: "Part 4: The Light for All Nations", page: 539, title: "We Three Kings",
    id: "cSywBVSC9To", dur: 226, verses: "Verse 1, then verse 5 (Glorious now behold Him arise)",
-   segs: [[3.7, 50.4], [164.7, 210]], hard: true},
+   segs: [[3.7, 50.3], [163.2, 210]], hard: true},
 
   {n: 6, role: "Part 5: The Meaning of Christmas", page: 533, title: "Joy to the World",
    id: "QA9SxMcn_j0", dur: 149, verses: "Verse 1, then verse 4 (He rules the world)",
-   segs: [[5.9, 43.5], [102.4, 137.5]], hard: true},
+   segs: [[5.9, 43.3], [101, 137.5]], hard: true},
 
   {n: 7, role: "Communion", title: "In the Garden",
    id: "N9wDT_U-b1g", dur: 212, verses: "All 3 verses",
