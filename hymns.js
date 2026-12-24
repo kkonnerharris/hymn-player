@@ -36,7 +36,11 @@ const HYMNS = [
    id: "QA9SxMcn_j0", dur: 149, verses: "Verse 1, then verse 4 (He rules the world)",
    segs: [[5.9, 43.5], [102.4, 137.5]], hard: true},
 
-  {n: 7, role: "Candle Lighting", title: "Silent Night",
+  {n: 7, role: "Communion", title: "In the Garden",
+   id: "N9wDT_U-b1g", dur: 212, verses: "All 3 verses",
+   segs: [[8.2, 200]], hard: true},
+
+  {n: 8, role: "Candle Lighting", title: "Silent Night",
    id: "8ndEYC8j6c4", dur: 204, verses: "All 4 verses · click Play when the candles are lit",
    segs: [[5.9, 192]], hard: true},
 ];
